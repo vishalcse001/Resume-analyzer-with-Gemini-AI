@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Upload, FileText, LogOut, Sparkles, TrendingUp, AlertCircle, Target, History as HistoryIcon } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Upload, FileText, Sparkles, TrendingUp, AlertCircle, Target } from 'lucide-react';
 import api from '../utils/api';
-import { useAuth } from '../context/AuthContext';
+import Navbar from '../components/Navbar';
 
 const Dashboard = () => {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState(null);
-  const { user, logout } = useAuth();
 
   const handleFileChange = (e) => {
     const selected = e.target.files[0];
@@ -53,74 +51,61 @@ const Dashboard = () => {
       <div className="fixed top-0 left-1/4 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed bottom-0 right-1/4 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Navbar */}
-      <nav className="relative border-b border-white/10 backdrop-blur-xl bg-white/5 px-8 py-5 flex justify-between items-center">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-xl  from-indigo-500 to-purple-600 flex items-center justify-center">
-            <Sparkles size={18} className="text-white" />
-          </div>
-          <h1 className="text-lg font-bold tracking-tight">Resume Analyzer</h1>
-        </div>
-        <div className="flex items-center gap-6">
-          <Link to="/history" className="flex items-center gap-1.5 text-sm text-slate-300 hover:text-white transition">
-            <HistoryIcon size={16} /> History
-          </Link>
-          <span className="text-sm text-slate-400">Hi, <span className="text-white font-medium">{user?.name}</span></span>
-          <button onClick={logout} className="flex items-center gap-1.5 text-sm text-slate-300 hover:text-rose-400 transition">
-            <LogOut size={16} /> Logout
-          </button>
-        </div>
-      </nav>
+      {/* Sticky Responsive Navbar */}
+      <Navbar />
 
-      <div className="relative max-w-3xl mx-auto px-6 py-12">
+      <div className="relative max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         {/* Upload Card */}
-        <div className="rounded-2xl border border-white/10 bg-white/3 backdrop-blur-xl p-10 text-center shadow-2xl">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-linear-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-400/30 flex items-center justify-center">
-            <Upload className="text-indigo-400" size={28} />
+        <div className="rounded-2xl border border-white/10 bg-white/3 backdrop-blur-xl p-6 sm:p-10 text-center shadow-2xl">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-4 rounded-2xl bg-linear-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-400/30 flex items-center justify-center">
+            <Upload className="text-indigo-400" size={26} />
           </div>
-          <h2 className="text-xl font-semibold mb-1">Upload your Resume</h2>
-          <p className="text-slate-400 text-sm mb-6">PDF format only — get instant AI-powered feedback</p>
+          <h2 className="text-lg sm:text-xl font-semibold mb-1">Upload your Resume</h2>
+          <p className="text-slate-400 text-xs sm:text-sm mb-6">PDF format only — get instant AI-powered feedback</p>
 
-          <label className="inline-block cursor-pointer">
-            <input type="file" accept="application/pdf" onChange={handleFileChange} className="hidden" />
-            <span className="inline-block px-5 py-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 transition text-sm font-medium">
-              Choose File
-            </span>
-          </label>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <label className="w-full sm:w-auto cursor-pointer">
+              <input type="file" accept="application/pdf" onChange={handleFileChange} className="hidden" />
+              <span className="block sm:inline-block w-full sm:w-auto px-5 py-3 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 transition text-sm font-medium">
+                Choose File
+              </span>
+            </label>
+
+            <button
+              onClick={handleUpload}
+              disabled={loading}
+              className="w-full sm:w-auto px-8 py-3 rounded-xl bg-linear-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 transition font-semibold shadow-lg shadow-indigo-500/25 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {loading ? (
+                <span className="flex items-center gap-2 justify-center">
+                  <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  Analyzing...
+                </span>
+              ) : (
+                'Analyze Resume'
+              )}
+            </button>
+          </div>
 
           {file && (
-            <p className="text-sm text-slate-400 mt-4 flex items-center justify-center gap-1.5">
-              <FileText size={14} /> {file.name}
+            <p className="text-xs sm:text-sm text-slate-300 mt-4 flex items-center justify-center gap-1.5 max-w-full">
+              <FileText size={14} className="shrink-0 text-indigo-400" />
+              <span className="truncate">{file.name}</span>
             </p>
           )}
-
-          <button
-            onClick={handleUpload}
-            disabled={loading}
-            className="mt-6 w-full sm:w-auto px-8 py-3 rounded-xl bg-linear-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 transition font-semibold shadow-lg shadow-indigo-500/25 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? (
-              <span className="flex items-center gap-2 justify-center">
-                <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                Analyzing...
-              </span>
-            ) : (
-              'Analyze Resume'
-            )}
-          </button>
         </div>
 
         {/* Results */}
         {analysis && (
-          <div className="mt-8 space-y-5 animate-in fade-in duration-500">
+          <div className="mt-6 sm:mt-8 space-y-4 sm:space-y-5 animate-in fade-in duration-500">
             {/* ATS Score */}
-            <div className="rounded-2xl border border-white/10 bg-white/3 backdrop-blur-xl p-8 text-center">
+            <div className="rounded-2xl border border-white/10 bg-white/3 backdrop-blur-xl p-6 sm:p-8 text-center">
               <p className="text-slate-400 text-sm mb-2 flex items-center justify-center gap-1.5">
                 <Target size={14} /> ATS Score
               </p>
-              <p className={`text-6xl font-extrabold bg-linear-to-r ${getScoreColor(analysis.atsScore)} bg-clip-text text-transparent`}>
+              <p className={`text-5xl sm:text-6xl font-extrabold bg-linear-to-r ${getScoreColor(analysis.atsScore)} bg-clip-text text-transparent`}>
                 {analysis.atsScore}
-                <span className="text-2xl text-slate-500">/100</span>
+                <span className="text-xl sm:text-2xl text-slate-500">/100</span>
               </p>
               <div className="w-full h-2 bg-white/10 rounded-full mt-5 overflow-hidden">
                 <div
