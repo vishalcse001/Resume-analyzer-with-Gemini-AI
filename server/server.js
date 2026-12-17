@@ -1,7 +1,7 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
+const { pool } = require('./db');
 
 const app = express();
 
@@ -25,10 +25,10 @@ app.use(express.json());
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/resume', require('./routes/resumeRoutes'));
 
-// MongoDB connect
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('MongoDB connected'))
-  .catch((err) => console.log('MongoDB error:', err));
+// PostgreSQL (Supabase) connect
+pool.query('SELECT 1')
+  .then(() => console.log('PostgreSQL (Supabase) connected'))
+  .catch((err) => console.log('PostgreSQL error:', err));
 
 // Test route
 app.get('/', (req, res) => {

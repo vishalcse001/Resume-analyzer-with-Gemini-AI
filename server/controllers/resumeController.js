@@ -1,6 +1,5 @@
 const pdfParse = require('pdf-parse');
-console.log(typeof pdfParse); // 'function' aana chahiye
-const Resume = require('../models/Resume');
+const db = require('../db');
 const analyzeResume = require('../utils/claudeService');
 
 exports.uploadResume = async (req, res) => {
@@ -19,16 +18,16 @@ exports.uploadResume = async (req, res) => {
     // Claude se analysis karwao
     const analysis = await analyzeResume(extractedText);
 
-    const resume = await Resume.create({
-      user: req.userId,
-      fileName: req.file.originalname,
-      extractedText,
-      analysis,
-    });
+    const { rows } = await db.query(
+      `INSERT INTO resume_analyzer.resumes (user_id, file_name, extracted_text, analysis)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id`,
+      [req.userId, req.file.originalname, extractedText, analysis]
+    );
 
     res.status(201).json({
       message: 'Resume analyzed successfully',
-      resumeId: resume._id,
+      resumeId: rows[0].id,
       analysis,
     });
   } catch (err) {
@@ -36,13 +35,18 @@ exports.uploadResume = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
 exports.getHistory = async (req, res) => {
   try {
-    const resumes = await Resume.find({ user: req.userId })
-      .select('fileName analysis createdAt')
-      .sort({ createdAt: -1 });
+    const { rows } = await db.query(
+      `SELECT id AS "_id", file_name AS "fileName", analysis, created_at AS "createdAt"
+       FROM resume_analyzer.resumes
+       WHERE user_id = $1
+       ORDER BY created_at DESC`,
+      [req.userId]
+    );
 
-    res.status(200).json(resumes);
+    res.status(200).json(rows);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -50,12 +54,22 @@ exports.getHistory = async (req, res) => {
 
 exports.getResumeById = async (req, res) => {
   try {
-    const resume = await Resume.findOne({ _id: req.params.id, user: req.userId });
-    if (!resume) {
+    const { rows } = await db.query(
+      `SELECT id AS "_id", user_id AS "user", file_name AS "fileName",
+              extracted_text AS "extractedText", analysis,
+              created_at AS "createdAt", updated_at AS "updatedAt"
+       FROM resume_analyzer.resumes
+       WHERE id = $1 AND user_id = $2`,
+      [req.params.id, req.userId]
+    );
+    if (rows.length === 0) {
       return res.status(404).json({ message: 'Resume not found' });
     }
-    res.status(200).json(resume);
+    res.status(200).json(rows[0]);
   } catch (err) {
+    if (err.code === '22P02') {
+      return res.status(404).json({ message: 'Resume not found' });
+    }
     res.status(500).json({ message: err.message });
   }
 };
